@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz-Arena</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1030;--c1:#16227a;--c2:#2438b8;--gold:#ffd24a;--tx:#fff;--mut:#9fb0ff;--ok:#3ddc84;--bad:#ff5a6a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 50% 0,#1b2a9a,var(--bg) 70%);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+#bar{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#0006}
+#bar b{font-size:18px;color:var(--gold);margin-right:auto;letter-spacing:1px}
+button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:9px 16px;background:var(--gold);color:#1a1a3a;cursor:pointer}
+button.s{background:#ffffff22;color:#fff}button:disabled{opacity:.4;cursor:default}
+#main{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;align-items:center}
+.box{max-width:900px;width:100%;text-align:center}
+h2{color:var(--gold);margin:6px 0 14px}
+input[type=text],input[type=number]{font:inherit;padding:10px;border-radius:8px;border:2px solid var(--c2);background:#0b1030;color:#fff;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%;max-width:1000px}
+.cat{background:var(--c2);padding:12px 4px;font-weight:800;text-align:center;border-radius:6px;font-size:clamp(11px,1.8vw,16px);display:flex;align-items:center;justify-content:center;min-height:54px}
+.cell{background:var(--c1);color:var(--gold);font-size:clamp(20px,4vw,38px);font-weight:800;padding:18px 0;border-radius:6px;text-align:center;border:2px solid #ffffff18}
+.cell.on{cursor:pointer}.cell.on:hover{background:var(--c2)}.cell.used{background:#ffffff08;color:transparent;border-color:transparent}
+.qh{color:var(--gold);font-weight:800;letter-spacing:1px}.qt{font-size:clamp(20px,4vw,34px);font-weight:700;margin:16px 0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:760px;margin:12px auto}
+.opts button{background:var(--c1);color:#fff;text-align:left;padding:16px;font-size:18px;border:2px solid var(--c2)}
+.opts button:disabled{opacity:1;background:#ffffff0d;border-color:#ffffff22;color:#cfd6ff}
+.opts button.ok{background:var(--ok);color:#052;border-color:var(--ok)}
+.st{font-size:18px;margin:12px 0;color:var(--mut)}.big{background:var(--bad);color:#fff;font-size:26px;padding:20px 50px}
+#tiles{display:flex;gap:10px;justify-content:center;padding:10px;background:#0008;min-height:170px}
+.tile{width:min(23%,230px);min-width:120px;background:var(--c1);border-radius:10px;overflow:hidden;border:3px solid transparent;position:relative}
+.tile.turn{border-color:var(--gold);box-shadow:0 0 18px #ffd24a88}.tile .nm{padding:5px 8px 0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .sc{padding:0 8px 4px;font-size:22px;font-weight:800;color:var(--gold)}.tile .sc.neg{color:var(--bad)}
+.vw{aspect-ratio:4/3;background:#000;position:relative}.vw video{width:100%;height:100%;object-fit:cover;display:block}
+.vw .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#667;font-size:12px}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:12px;height:300px;margin:20px 0}
+.pod div{width:min(28%,200px);border-radius:10px 10px 0 0;display:flex;flex-direction:column;align-items:center;padding-top:10px;font-weight:800}
+.pod .n{font-size:20px}.pod .p{font-size:26px;color:var(--gold)}
+.g1{height:100%;background:linear-gradient(#ffd24a55,#c9971e)}.g2{height:70%;background:linear-gradient(#cfd8e655,#8a94a6)}.g3{height:50%;background:linear-gradient(#e0904a55,#9a5a22)}
+.four{font-size:18px;color:var(--mut)}
+</style></head><body>
+<div id="bar"></div><div id="main"></div><div id="tiles"></div>
+<script>
+const V=[100,200,300,400,500],C=['Allgemeinwissen','Geographie','Wahr oder Falsch','Schätzen','Flaggen'];
+const Q=[
+[["Wie viele Farben hat ein Regenbogen?",["5","6","7","8"],2],
+ ["Welches Gas nehmen Pflanzen bei der Fotosynthese auf?",["Sauerstoff","Kohlendioxid","Stickstoff","Helium"],1],
+ ["Wer malte die Mona Lisa?",["Michelangelo","Raffael","Leonardo da Vinci","Rembrandt"],2],
+ ["Welches Element hat das chemische Symbol Au?",["Silber","Gold","Aluminium","Argon"],1],
+ ["Wer schrieb die Kritik der reinen Vernunft?",["Hegel","Kant","Nietzsche","Schopenhauer"],1]],
+[["Was ist die Hauptstadt von Frankreich?",["Lyon","Paris","Marseille","Nizza"],1],
+ ["Welcher Fluss ist in Deutschland am längsten?",["Elbe","Rhein","Donau","Main"],1],
+ ["Was ist die Hauptstadt von Australien?",["Sydney","Melbourne","Canberra","Perth"],2],
+ ["Auf welchem Kontinent liegt die Atacama-Wüste?",["Afrika","Asien","Südamerika","Australien"],2],
+ ["Was ist die Hauptstadt von Kasachstan?",["Almaty","Astana","Taschkent","Bischkek"],1]],
+[["Die Sonne ist ein Stern.",0],
+ ["Ein Oktopus hat drei Herzen.",0],
+ ["Ein Blitz schlägt nie zweimal an derselben Stelle ein.",1],
+ ["Die Chinesische Mauer ist mit bloßem Auge vom Mond aus sichtbar.",1],
+ ["Botanisch gesehen sind Bananen Beeren, Erdbeeren aber nicht.",0]],
+[["Wie viele Einwohner hat Deutschland (in Millionen)?",[0,200,84,6,"Mio."]],
+ ["Wie hoch ist der Eiffelturm inklusive Antenne (in Metern)?",[100,600,330,30,"m"]],
+ ["Wie viele Knochen hat ein erwachsener Mensch?",[100,400,206,15,""]],
+ ["Wie weit ist der Mond von der Erde entfernt (in tausend km)?",[100,1000,384,40,"Tsd. km"]],
+ ["Wie tief ist der Marianengraben (in Metern)?",[5000,15000,10935,600,"m"]]],
+[["Welches Land hat diese Flagge? 🇮🇹",["Irland","Italien","Mexiko","Ungarn"],1],
+ ["Welches Land hat diese Flagge? 🇨🇦",["Österreich","Peru","Kanada","Polen"],2],
+ ["Welches Land hat diese Flagge? 🇧🇷",["Portugal","Brasilien","Jamaika","Bolivien"],1],
+ ["Welches Land hat diese Flagge? 🇳🇵",["Bhutan","Nepal","Sri Lanka","Tibet"],1],
+ ["Welches Land hat diese Flagge? 🇨🇴",["Ecuador","Venezuela","Kolumbien","Bolivien"],2]]
+];
+function item(c,k){const r=Q[c][k];
+ if(c==2)return{t:r[0],o:["Wahr","Falsch"],a:r[1],ah:["Wahr","Falsch"][r[1]]};
+ if(c==3){const e=r[1];return{t:r[0],e:{min:e[0],max:e[1],a:e[2],tol:e[3],u:e[4]},ah:e[2]+" "+e[4]+" (±"+e[3]+" gilt als richtig)"}}
+ return{t:r[0],o:r[1],a:r[2],ah:"ABCD"[r[2]]+": "+r[1][r[2]]}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+let room=null,canHost=false,role=null,myPeer=null,hostPeer=null,myName='',G=null,last='',estV=null,local=null,camOk=true;
+let S={ph:'lobby',pl:[],turn:null,used:{},q:null};
+const nm=id=>{const p=S.pl.find(x=>x.id===id);return p?esc(p.name):'?'};
+
+/* ---------- Host-Logik ---------- */
+function pub(){const q=G.q;let pq=null;
+ if(q){const r=q.st==='reveal';pq={c:q.c,v:q.v,t:q.t,o:q.o,e:q.e&&{min:q.e.min,max:q.e.max,u:q.e.u},st:q.st,who:q.who,buz:q.buz,tried:q.tried,msg:q.msg,win:q.win,a:r?q.a:undefined,an:r?q.an:undefined}}
+ return{ph:G.ph,pl:G.pl,turn:G.turn,used:G.used,q:pq}}
+function push(){S=pub();draw();if(room)room.emit('state',S).catch(()=>{})}
+function pick(c,k){if(role!=='host'||G.ph!=='board'||G.q||G.used[c+'-'+k])return;
+ const it=item(c,k);G.q={c,k,v:V[k],t:it.t,o:it.o,e:it.e,a:it.a,ah:it.ah,st:'turn',who:G.turn,buz:null,tried:[],msg:'',win:null};push()}
+function answer(pid,v){const q=G.q;if(!q||q.st==='reveal')return;v=Number(v);if(isNaN(v))return;
+ if(!((q.st==='turn'&&pid===q.who)||(q.st==='steal'&&pid===q.buz)))return;
+ const p=G.pl.find(x=>x.id===pid);if(!p)return;
+ const ok=q.e?Math.abs(v-q.e.a)<=q.e.tol:v===q.a;p.sc+=ok?q.v:-q.v;
+ if(ok){q.st='reveal';q.win=pid;q.an=q.ah;q.msg=p.name+' ist richtig! +'+q.v}
+ else{q.tried.push(pid);q.buz=null;q.msg=p.name+' lag falsch: −'+q.v;if(q.st==='turn')q.st='steal';
+  if(G.pl.every(x=>q.tried.includes(x.id))){q.st='reveal';q.an=q.ah;q.msg+=' – niemand hatte es'}}
+ push()}
+function hostAct(m){const d=m.data||{};if(!d.t)return;
+ if(d.t==='join'){const n=String(d.name||'Spieler').slice(0,14);let p=G.pl.find(x=>x.id===m.peer);
+  if(p)p.name=n;else if(G.pl.length<4){G.pl.push({id:m.peer,name:n,sc:0});if(!G.turn)G.turn=m.peer}else return;push()}
+ else if(d.t==='answer')answer(m.peer,d.v);
+ else if(d.t==='buzz'){const q=G.q;if(q&&q.st==='steal'&&!q.buz&&!q.tried.includes(m.peer)&&G.pl.some(x=>x.id===m.peer)){q.buz=m.peer;push()}}}
+function hStart(){if(G.pl.length&&G.turn){G.ph='board';push()}}
+function hEnd(){if(confirm('Spiel wirklich beenden?')){G.q=null;G.ph='end';push()}}
+function hReveal(){const q=G.q;q.st='reveal';q.an=q.ah;q.msg='Aufgelöst';push()}
+function hNext(){const q=G.q;G.used[q.c+'-'+q.k]=1;
+ if(q.win)G.turn=q.win;else{const i=G.pl.findIndex(x=>x.id===G.turn);G.turn=G.pl[(i+1)%G.pl.length].id}
+ G.q=null;if(Object.keys(G.used).length>=25)G.ph='end';push()}
+function hNew(){G.pl.forEach(p=>p.sc=0);G.used={};G.q=null;G.ph='board';push()}
+function setTurn(id){if(role==='host'&&S.ph!=='end'&&!S.q){G.turn=id;push()}}
+
+/* ---------- Spieler ---------- */
+function join(){const n=($('nm')||{}).value;if(!n||!n.trim()){alert('Bitte einen Namen eingeben.');return}if(!connect())return;myName=n.trim();role='player';
+ const go=()=>room.emit('act',{t:'join',name:myName}).catch(()=>{});go();
+ setInterval(()=>{if(!S.pl.some(p=>p.id===myPeer))go()},3000);draw()}
+function beHost(){if(!connect())return;role='host';G={ph:'lobby',pl:[],turn:null,used:{},q:null};push();setInterval(()=>room.emit('state',S).catch(()=>{}),2500)}
+const send=v=>room.emit('act',{t:'answer',v}).catch(()=>{});
+const buzz=()=>room.emit('act',{t:'buzz'}).catch(()=>{});
+function sendEst(){send(estV)}
+
+/* ---------- Kamera (WebRTC, nur Video) ---------- */
+const cfg={iceServers:[{urls:'stun:stun.l.google.com:19302'}]},outs={},ins={},streams={},pend={};
+async function cam(){try{local=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240},audio:false});sync();draw()}
+ catch(e){alert('Kamera nicht verfügbar: '+((e&&e.name)||'Fehler')+(window.isSecureContext?'':' (Seite läuft nicht über https/localhost)')+'. Bitte Kamera-Berechtigung im Browser prüfen und erneut klicken.');draw()}}
+const sig=(to,o)=>room.emit('sig',Object.assign({to},o)).catch(()=>{});
+function sync(){if(!local||!myPeer)return;
+ [hostPeer,...S.pl.map(p=>p.id)].forEach(id=>{if(id&&id!==myPeer&&!outs[id])offer(id)})}
+function slim(d){let t=d.sdp.split('\r\n'),m=/a=rtpmap:(\d+) VP8\//.exec(d.sdp);
+ if(m){const k=m[1];t=t.filter(l=>{if(/^a=extmap/.test(l))return false;const r=/^a=(?:rtpmap|fmtp|rtcp-fb):(\d+) /.exec(l);return r?r[1]===k:true}).map(l=>l.startsWith('m=video')?l.replace(/^(m=video \d+ \S+ ).*$/,'$1'+k):l)}
+ return{type:d.type,sdp:t.join('\r\n')}}
+async function offer(id){const pc=new RTCPeerConnection(cfg);outs[id]=pc;
+ local.getTracks().forEach(t=>pc.addTrack(t,local));
+ pc.onicecandidate=e=>e.candidate&&sig(id,{c:e.candidate,r:'o'});
+ pc.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(pc.connectionState)){pc.close();if(outs[id]===pc)delete outs[id]}};
+ try{await pc.setLocalDescription(await pc.createOffer());sig(id,{s:slim(pc.localDescription)})}catch(e){delete outs[id]}}
+async function onSig(m){const d=m.data||{};if(m.isMe||d.to!==myPeer||!myPeer)return;const f=m.peer;
+ try{
+ if(d.s&&d.s.type==='offer'){if(ins[f])ins[f].close();const pc=ins[f]=new RTCPeerConnection(cfg);
+  pc.ontrack=e=>{streams[f]=e.streams[0];tiles()};
+  pc.onicecandidate=e=>e.candidate&&sig(f,{c:e.candidate,r:'a'});
+  await pc.setRemoteDescription(d.s);flush('i'+f,pc);
+  await pc.setLocalDescription(await pc.createAnswer());sig(f,{s:slim(pc.localDescription)})}
+ else if(d.s&&d.s.type==='answer'&&outs[f]){await outs[f].setRemoteDescription(d.s);flush('o'+f,outs[f])}
+ else if(d.c){const pc=d.r==='o'?ins[f]:outs[f],k=(d.r==='o'?'i':'o')+f;
+  if(pc&&pc.remoteDescription)await pc.addIceCandidate(d.c);else(pend[k]=pend[k]||[]).push(d.c)}
+ }catch(e){}}
+function flush(k,pc){(pend[k]||[]).forEach(c=>pc.addIceCandidate(c).catch(()=>{}));pend[k]=[]}
+
+/* ---------- Anzeige ---------- */
+const T=new Map();
+function tiles(){const box=$('tiles');const ids=S.pl.map(p=>p.id);
+ for(const[id,t]of T)if(!ids.includes(id)){t.el.remove();T.delete(id)}
+ S.pl.forEach(p=>{let t=T.get(p.id);
+  if(!t){const el=document.createElement('div');el.className='tile';
+   el.innerHTML='<div class="nm"></div><div class="sc"></div><div class="vw"><video autoplay playsinline muted></video><div class="ph">Keine Kamera</div></div>';
+   el.onclick=()=>setTurn(p.id);box.appendChild(el);
+   t={el,n:el.children[0],s:el.children[1],v:el.querySelector('video'),ph:el.querySelector('.ph')};T.set(p.id,t)}
+  t.n.textContent=p.name+(p.id===S.turn?' 🎯':'');t.s.textContent=p.sc+' Punkte';t.s.className='sc'+(p.sc<0?' neg':'');
+  t.el.classList.toggle('turn',p.id===S.turn&&S.ph!=='end');
+  const st=p.id===myPeer?local:streams[p.id];if(t.v.srcObject!==(st||null)){t.v.srcObject=st||null;if(st)t.v.play().catch(()=>{})}
+  t.ph.style.display=st?'none':'flex'});
+ if(!ids.length&&!box.textContent)box.innerHTML='<div style="color:#667;align-self:center">Hier erscheinen die Spieler</div>';
+ else if(ids.length&&box.firstElementChild&&box.firstElementChild.className!=='tile'){box.firstElementChild.remove()}}
+function bar(){let h='<b>🎯 QUIZ-ARENA</b>';
+ if(role==='host'){h+=(S.ph==='board'?'<button class="s" onclick="hEnd()">Spiel beenden</button>':'')+(S.ph==='lobby'?'<button onclick="hStart()" '+(S.pl.length?'':'disabled')+'>Spiel starten</button>':'')}
+ else if(role==='player'&&camOk)h+='<button class="s" onclick="cam()" '+(local?'disabled':'')+'>'+(local?'Kamera an':'📷 Kamera an')+'</button>';
+ $('bar').innerHTML=h}
+function entry(){return'<div class="box"><h2>Willkommen</h2><p class="st">Raumcode: Host und alle Mitspieler geben denselben Code ein.</p><p><input type="text" id="rc" maxlength="20" placeholder="Raumcode"></p><p class="st">Spieler: Namen eingeben und beitreten (max. 4).</p><p><input type="text" id="nm" maxlength="14" placeholder="Dein Name"> <button onclick="join()">Beitreten</button></p><p class="st">oder</p><p><button class="s" onclick="beHost()">Als Host starten</button></p></div>'}
+function lobby(){const h=role==='host';return'<div class="box"><h2>Lobby</h2><p class="st">'+S.pl.length+' / 4 Spieler'+(h?' – Klicke unten auf einen Spieler, um den Startspieler zu wählen.':' – warte auf den Host…')+'</p>'+
+ (S.turn?'<p class="st">Startspieler: <b style="color:#ffd24a">'+nm(S.turn)+'</b></p>':'')+'</div>'}
+function board(){let h='<div class="box"><p class="st">Am Zug: <b style="color:#ffd24a">'+nm(S.turn)+'</b>'+(role==='host'?' – Feld anklicken zum Starten der Frage':'')+'</p></div><div class="grid">';
+ C.forEach(c=>h+='<div class="cat">'+c+'</div>');
+ V.forEach((v,k)=>C.forEach((c,ci)=>{const u=S.used[ci+'-'+k];
+  h+='<div class="cell'+(u?' used':role==='host'?' on':'')+'"'+(!u&&role==='host'?' onclick="pick('+ci+','+k+')"':'')+'>'+v+'</div>'}));
+ return h+'</div>'}
+function qView(){const q=S.q,rv=q.st==='reveal';
+ const mine=role==='player'&&((q.st==='turn'&&q.who===myPeer)||(q.st==='steal'&&q.buz===myPeer));
+ let h='<div class="box"><div class="qh">'+C[q.c].toUpperCase()+' · '+q.v+' PUNKTE</div><div class="qt">'+esc(q.t)+'</div>';
+ if(q.o){h+='<div class="opts">'+q.o.map((o,i)=>'<button '+(mine?'onclick="send('+i+')"':'disabled')+(rv&&q.a===i?' class="ok"':'')+'>'+(q.o.length>2?'ABCD'[i]+': ':'')+esc(o)+'</button>').join('')+'</div>'}
+ else if(mine){if(estV==null)estV=Math.round((q.e.min+q.e.max)/2);
+  h+='<p><input type="range" id="er" min="'+q.e.min+'" max="'+q.e.max+'" value="'+estV+'" style="width:min(80%,500px)" oninput="estV=+this.value;$(\'en\').value=estV"></p><p><input type="number" id="en" value="'+estV+'" oninput="estV=+this.value;$(\'er\').value=estV"> '+esc(q.e.u)+' <button onclick="sendEst()">Antwort senden</button></p>'}
+ let s='';
+ if(q.st==='turn')s=nm(q.who)+' ist dran'+(mine?' – deine Antwort!':'');
+ else if(q.st==='steal')s=q.buz?'🔔 '+nm(q.buz)+' antwortet…'+(mine?' – deine Antwort!':''):'Freigegeben! Wer buzzert zuerst?';
+ else s=esc(q.msg);
+ if(q.msg&&!rv&&q.st==='steal'&&!q.buz)s+='<br><small>'+esc(q.msg)+'</small>';
+ h+='<div class="st">'+s+'</div>';
+ if(rv&&q.an)h+='<div class="st" style="color:#3ddc84">Lösung: '+esc(q.an)+'</div>';
+ if(role==='player'&&q.st==='steal'&&!q.buz&&!q.tried.includes(myPeer)&&S.pl.some(p=>p.id===myPeer))h+='<button class="big" onclick="buzz()">🔔 BUZZER</button>';
+ if(role==='host'){if(!rv)h+='<div class="st">Lösung (nur Host): <b>'+esc(G.q.ah)+'</b></div><button class="s" onclick="hReveal()">Auflösen / überspringen</button>';else h+='<button onclick="hNext()">Weiter</button>'}
+ return h+'</div>'}
+function podium(){const s=[...S.pl].sort((a,b)=>b.sc-a.sc);const b=(p,c,i)=>p?'<div class="'+c+'"><span>'+['🥇','🥈','🥉'][i]+'</span><span class="n">'+esc(p.name)+'</span><span class="p">'+p.sc+'</span></div>':'';
+ return'<div class="box"><h2>🏆 Siegerehrung</h2><div class="pod">'+b(s[1],'g2',1)+b(s[0],'g1',0)+b(s[2],'g3',2)+'</div>'+
+ (s[3]?'<div class="four">4. Platz: '+esc(s[3].name)+' – '+s[3].sc+' Punkte</div>':'')+(role==='host'?'<p><button onclick="hNew()">Neue Runde (gleiche Spieler)</button></p>':'')+'</div>'}
+function draw(){bar();tiles();
+ const k=JSON.stringify([S,role,myPeer,G&&G.q&&G.q.ah,!!local]);if(k===last)return;last=k;
+ if(!S.q)estV=null;
+ $('main').innerHTML=!role?entry():S.q?qView():S.ph==='lobby'?lobby():S.ph==='end'?podium():board()}
+
+/* ---------- Start (Server per SSE, mit Raumcode) ---------- */
+function makeRoom(code){const id=Math.random().toString(36).slice(2,10)+Date.now().toString(36),L={};
+ const es=new EventSource('/events?room='+encodeURIComponent(code));
+ es.onmessage=e=>{const m=JSON.parse(e.data),me=m.peer===id;(L[m.topic]||[]).forEach(f=>f({topic:m.topic,data:m.data,peer:m.peer,isMe:me,sameTab:me}))};
+ return{on:(t,f)=>{(L[t]=L[t]||[]).push(f)},
+  emit:(t,d)=>fetch('/emit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:code,topic:t,data:d,peer:id})}).then(()=>{})}}
+function connect(){const c=(($('rc')||{}).value||'').trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g,'').slice(0,20);
+ if(!c){alert('Bitte einen Raumcode eingeben (z. B. freunde1). Alle Mitspieler und der Host nutzen denselben Code.');return false}
+ if(!room){room=makeRoom(c);
+  room.on('state',m=>{if(m.isMe&&m.sameTab){myPeer=m.peer;return}if(role==='host')return;hostPeer=m.peer;S=m.data;draw();sync()});
+  room.on('act',m=>{if(m.isMe&&m.sameTab){myPeer=m.peer;draw();return}if(role==='host')hostAct(m)});
+  room.on('sig',onSig)}
+ return true}
+canHost=true;
+fetch('/config').then(r=>r.json()).then(j=>{if(j.iceServers)cfg.iceServers=j.iceServers}).catch(()=>{});
+last='';draw();
+</script></body></html>
