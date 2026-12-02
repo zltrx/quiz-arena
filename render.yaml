@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: quiz-arena
+    name: streamer-quiz
     runtime: node
     plan: free
     buildCommand: "echo ok"
