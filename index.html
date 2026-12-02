@@ -138,9 +138,14 @@ function sendEst(){send(estV)}
 
 /* ---------- Kamera (WebRTC, nur Video) ---------- */
 const cfg={iceServers:[{urls:'stun:stun.l.google.com:19302'}]},outs={},ins={},streams={},pend={};
-const camMsg={NotAllowedError:'Zugriff verweigert. Windows: Einstellungen → Datenschutz & Sicherheit → Kamera → „Kamerazugriff“ und „Desktop-Apps den Zugriff auf Ihre Kamera erlauben“ einschalten. Im Browser: Schloss-Symbol in der Adressleiste → Kamera erlauben.',NotFoundError:'Es wurde keine Kamera gefunden.',NotReadableError:'Die Kamera wird gerade von einem anderen Programm benutzt (z. B. Discord, Zoom, OBS). Dort beenden und noch einmal klicken.'};
+const camMsg={NotAllowedError:'Zugriff verweigert. Windows: Einstellungen → Datenschutz & Sicherheit → Kamera → „Kamerazugriff“ und „Desktop-Apps den Zugriff auf Ihre Kamera erlauben“ einschalten. Im Browser: Schloss-Symbol in der Adressleiste → Kamera erlauben.',NotFoundError:'Es wurde keine Kamera gefunden.',NotReadableError:'Die Kamera lässt sich nicht öffnen, weil sie vermutlich schon belegt ist – auch wenn du es nicht merkst.\n\n• Läuft das Spiel gleichzeitig im Browser UND in der App auf diesem PC? Dann darf nur EIN Fenster die Kamera starten.\n• Beende Discord, Teams, Zoom, OBS (auch die virtuelle Kamera), die Windows-Kamera-App und Phone Link.\n• Ein Virenscanner mit Webcam-Schutz kann die Kamera ebenfalls sperren.\n• Hilft alles nichts: Programme komplett beenden (Task-Manager) oder den PC neu starten.'};
+async function getCam(){let err;
+ for(const c of [{video:{width:{ideal:320},height:{ideal:240}},audio:false},{video:true,audio:false}]){try{return await navigator.mediaDevices.getUserMedia(c)}catch(e){err=e}}
+ try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId);
+  for(const d of ds){try{return await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:d.deviceId}},audio:false})}catch(e){err=e}}}catch(e){}
+ throw err}
 async function cam(){try{if(!navigator.mediaDevices)throw{name:'Unsicher'};
- local=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:320},height:{ideal:240}},audio:false});sync();draw()}
+ local=await getCam();sync();draw()}
  catch(e){const n=(e&&e.name)||'Fehler';alert('Kamera konnte nicht gestartet werden ('+n+').\n\n'+(camMsg[n]||(window.isSecureContext?'':'Die Seite läuft nicht über https oder localhost, daher sperrt der Browser die Kamera.')));draw()}}
 const sig=(to,o)=>room.emit('sig',Object.assign({to},o)).catch(()=>{});
 function sync(){if(!local||!myPeer)return;
