@@ -2,44 +2,55 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quiz-Arena</title>
-<style>
-:root{color-scheme:dark;--bg:#0b1030;--c1:#16227a;--c2:#2438b8;--gold:#ffd24a;--tx:#fff;--mut:#9fb0ff;--ok:#3ddc84;--bad:#ff5a6a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>:root{color-scheme:dark;--gold:#ffd24a;--bad:#ff6b7d;--ok:#3ddc84;--th:clamp(150px,27vh,270px);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:radial-gradient(circle at 50% 0,#1b2a9a,var(--bg) 70%);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
-#bar{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#0006}
-#bar b{font-size:18px;color:var(--gold);margin-right:auto;letter-spacing:1px}
-button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:9px 16px;background:var(--gold);color:#1a1a3a;cursor:pointer}
-button.s{background:#ffffff22;color:#fff}button:disabled{opacity:.4;cursor:default}
-#main{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;align-items:center}
+body{color:#fff;font-family:'Lilita One','Impact','Arial Narrow',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;
+ background:radial-gradient(circle at 18% 28%,#ffffff17 0 7%,transparent 8%),radial-gradient(circle at 72% 62%,#ffffff12 0 9%,transparent 10%),radial-gradient(circle at 46% 88%,#ffffff14 0 6%,transparent 7%),linear-gradient(160deg,#a85fff,#7c42f6 50%,#6636e0);background-size:230px 230px,310px 310px,190px 190px,100% 100%}
+#bar{position:relative;flex:none;height:74px;display:flex;align-items:center;justify-content:center}
+.logo{font-size:clamp(30px,5.4vh,50px);letter-spacing:3px;color:#fff;text-shadow:0 3px 0 #4a1fb0,0 0 14px #ffffff55;-webkit-text-stroke:1px #2b0f78}
+.logo i{font-style:normal;font-size:.5em;vertical-align:middle;opacity:.9;margin:0 10px}
+.ctl{position:absolute;left:14px;top:14px;display:flex;gap:8px}
+button{font:inherit;font-size:16px;border:0;border-radius:999px;padding:9px 20px;background:var(--gold);color:#3a2400;cursor:pointer;box-shadow:0 4px 0 #b88a00}
+button.s{background:#ffffff30;color:#fff;box-shadow:0 4px 0 #0003}button:disabled{opacity:.45;cursor:default}
+#main{flex:1;min-height:0;overflow:auto;padding:0 18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .box{max-width:900px;width:100%;text-align:center}
-h2{color:var(--gold);margin:6px 0 14px}
-input[type=text],input[type=number]{font:inherit;padding:10px;border-radius:8px;border:2px solid var(--c2);background:#0b1030;color:#fff;text-align:center}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%;max-width:1000px}
-.cat{background:var(--c2);padding:12px 4px;font-weight:800;text-align:center;border-radius:6px;font-size:clamp(11px,1.8vw,16px);display:flex;align-items:center;justify-content:center;min-height:54px}
-.cell{background:var(--c1);color:var(--gold);font-size:clamp(20px,4vw,38px);font-weight:800;padding:18px 0;border-radius:6px;text-align:center;border:2px solid #ffffff18}
-.cell.on{cursor:pointer}.cell.on:hover{background:var(--c2)}.cell.used{background:#ffffff08;color:transparent;border-color:transparent}
-.qh{color:var(--gold);font-weight:800;letter-spacing:1px}.qt{font-size:clamp(20px,4vw,34px);font-weight:700;margin:16px 0}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:760px;margin:12px auto}
-.opts button{background:var(--c1);color:#fff;text-align:left;padding:16px;font-size:18px;border:2px solid var(--c2)}
-.opts button:disabled{opacity:1;background:#ffffff0d;border-color:#ffffff22;color:#cfd6ff}
-.opts button.ok{background:var(--ok);color:#052;border-color:var(--ok)}
-.st{font-size:18px;margin:12px 0;color:var(--mut)}.big{background:var(--bad);color:#fff;font-size:26px;padding:20px 50px}
-#bot{display:flex;align-items:center;background:#0008}#tiles{flex:1;display:flex;gap:10px;justify-content:center;padding:10px;min-height:170px}
-#bz{width:130px;height:130px;flex:none;border-radius:50%;margin:0 20px;padding:0;font-size:17px;font-weight:900;letter-spacing:1px;color:#fff;border:6px solid #3a0000;background:radial-gradient(circle at 35% 30%,#ff8a8a,#d40000 60%,#7a0000);box-shadow:0 7px 0 #3a0000}
-#bz:disabled{filter:grayscale(.75) brightness(.5);box-shadow:none;transform:translateY(5px)}#bz:not(:disabled){animation:pulse 1s infinite}#bz:not(:disabled):active{transform:translateY(5px);box-shadow:0 2px 0 #3a0000}
-@keyframes pulse{50%{box-shadow:0 7px 0 #3a0000,0 0 30px #f00}}
-.tile{width:min(23%,230px);min-width:120px;background:var(--c1);border-radius:10px;overflow:hidden;border:3px solid transparent;position:relative}
-.tile.turn{border-color:var(--gold);box-shadow:0 0 18px #ffd24a88}.tile .nm{padding:5px 8px 0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .sc{padding:0 8px 4px;font-size:22px;font-weight:800;color:var(--gold)}.tile .sc.neg{color:var(--bad)}
-.vw{aspect-ratio:4/3;background:#000;position:relative}.vw video{width:100%;height:100%;object-fit:cover;display:block}
-.vw .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#667;font-size:12px}
-.pod{display:flex;align-items:flex-end;justify-content:center;gap:12px;height:300px;margin:20px 0}
-.pod div{width:min(28%,200px);border-radius:10px 10px 0 0;display:flex;flex-direction:column;align-items:center;padding-top:10px;font-weight:800}
-.pod .n{font-size:20px}.pod .p{font-size:26px;color:var(--gold)}
-.g1{height:100%;background:linear-gradient(#ffd24a55,#c9971e)}.g2{height:70%;background:linear-gradient(#cfd8e655,#8a94a6)}.g3{height:50%;background:linear-gradient(#e0904a55,#9a5a22)}
-.four{font-size:18px;color:var(--mut)}
+h2{margin:6px 0 14px;font-weight:400;font-size:34px;text-shadow:0 3px 0 #4a1fb0}
+input[type=text],input[type=number]{font:inherit;padding:10px 14px;border-radius:999px;border:2px solid #ffffff77;background:#ffffff22;color:#fff;text-align:center}
+input::placeholder{color:#e6d9ffaa}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);column-gap:clamp(14px,3vw,44px);row-gap:clamp(8px,1.8vh,16px);width:100%;max-width:1150px}
+.cat{color:#fff;text-align:center;font-size:clamp(13px,2.3vh,22px);padding:0 4px 4px;display:flex;align-items:flex-end;justify-content:center;min-height:2.6em;line-height:1.1}
+.cell{border-radius:999px;background:linear-gradient(#948aff,#6853f3);color:#fff;font-size:clamp(24px,5vh,48px);padding:.2em 0;text-align:center;box-shadow:0 8px 18px #3b1a9a66,inset 0 2px 0 #ffffff44;text-shadow:0 2px 0 #0003;transition:transform .12s}
+.cell.on{cursor:pointer}.cell.on:hover{transform:scale(1.05);filter:brightness(1.12)}.cell.used{visibility:hidden}
+.qh{display:inline-block;background:#ffffff2e;padding:6px 20px;border-radius:999px;letter-spacing:1px;font-size:18px}
+.qt{font-size:clamp(24px,4.6vh,44px);margin:18px 0;text-shadow:0 3px 0 #4a1fb0;line-height:1.2}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:820px;margin:12px auto}
+.opts button{background:linear-gradient(#948aff,#6853f3);color:#fff;text-align:left;padding:16px 26px;font-size:clamp(18px,3vh,26px);border-radius:999px;box-shadow:0 6px 14px #3b1a9a66}
+.opts button:disabled{opacity:1;background:#ffffff26;box-shadow:none;color:#f1e9ff}
+.opts button.ok{background:var(--ok);color:#06361b}
+.st{font-size:clamp(18px,3vh,24px);margin:12px 0;color:#efe6ff}.st b{color:var(--gold);font-weight:400}
+#bot{flex:none}
+#tiles{display:flex;height:var(--th);background:#2a1170}
+#tiles>div:not(.tile){margin:auto;color:#cdbbff}
+.tile{flex:1;min-width:0;position:relative;overflow:hidden;background:#2a1170;cursor:default}
+.vw{position:absolute;inset:0}.vw video{width:100%;height:100%;object-fit:cover;display:block}
+.vw .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cdbbff99;font-size:15px;padding-bottom:30px}
+.pill{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:8px 28px 16px;border-radius:32px;font-size:clamp(18px,3.6vh,34px);background:linear-gradient(#948aff,#6853f3);box-shadow:0 4px 14px #0006,inset 0 2px 0 #ffffff44;text-shadow:0 2px 0 #0003}
+.pill.neg .sc{color:#ffb3bd}
+.tile.turn::after{content:'';position:absolute;inset:0;border:5px solid var(--gold);pointer-events:none}
+.tile.turn .pill{background:linear-gradient(#ffe483,#ffb300);color:#3a2400;text-shadow:none}.tile.turn .pill.neg .sc{color:#a1001a}
+#bz{position:fixed;right:22px;bottom:calc(var(--th) + 18px);z-index:20;width:clamp(96px,15vh,132px);height:clamp(96px,15vh,132px);border-radius:50%;padding:0;font-size:clamp(15px,2.4vh,20px);letter-spacing:1px;color:#fff;border:6px solid #3a0000;background:radial-gradient(circle at 35% 30%,#ff8a8a,#d40000 60%,#7a0000);box-shadow:0 7px 0 #3a0000,0 10px 24px #0007}
+#bz:disabled{filter:grayscale(.75) brightness(.55);opacity:.8;box-shadow:0 3px 0 #3a0000;transform:translateY(4px)}
+#bz:not(:disabled){animation:pulse 1s infinite}#bz:not(:disabled):active{transform:translateY(5px);box-shadow:0 2px 0 #3a0000}
+@keyframes pulse{50%{box-shadow:0 7px 0 #3a0000,0 0 34px #ff2a2a}}
+.big{background:var(--bad);color:#fff;font-size:26px;padding:20px 50px}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:12px;height:min(300px,38vh);margin:14px 0}
+.pod div{width:min(28%,200px);border-radius:14px 14px 0 0;display:flex;flex-direction:column;align-items:center;padding-top:10px}
+.pod .n{font-size:22px}.pod .p{font-size:30px;color:#fff;text-shadow:0 2px 0 #0004}
+.g1{height:100%;background:linear-gradient(#ffe483,#d29a00)}.g2{height:70%;background:linear-gradient(#e7edf7,#8d99ad)}.g3{height:50%;background:linear-gradient(#f1a867,#9a5a22)}
+.g1 .n,.g2 .n,.g3 .n{color:#2b1a00}.four{font-size:20px;color:#efe6ff}
 </style></head><body>
-<div id="bar"></div><div id="main"></div><div id="bot"><div id="tiles"></div><button id="bz" onclick="buzz()" style="display:none" disabled>BUZZER</button></div>
+<div id="bar"></div><div id="main"></div><div id="bot"><div id="tiles"></div></div><button id="bz" onclick="buzz()" style="display:none" disabled>BUZZER</button>
 <script>
 const V=[100,200,300,400,500],C=['Allgemeinwissen','Geographie','Wahr oder Falsch','Schätzen','Flaggen'];
 const fe=c=>[...c.toUpperCase()].map(x=>String.fromCodePoint(127397+x.charCodeAt(0))).join('');
@@ -150,18 +161,17 @@ async function cam(){try{if(!navigator.mediaDevices)throw{name:'Unsicher'};
 const sig=(to,o)=>room.emit('sig',Object.assign({to},o)).catch(()=>{});
 function sync(){if(!local||!myPeer)return;
  [hostPeer,...S.pl.map(p=>p.id)].forEach(id=>{if(id&&id!==myPeer&&!outs[id])offer(id)})}
-function slim(d){let t=d.sdp.split('\r\n'),m=/a=rtpmap:(\d+) VP8\//.exec(d.sdp);
- if(m){const k=m[1];t=t.filter(l=>{if(/^a=extmap/.test(l))return false;const r=/^a=(?:rtpmap|fmtp|rtcp-fb):(\d+) /.exec(l);return r?r[1]===k:true}).map(l=>l.startsWith('m=video')?l.replace(/^(m=video \d+ \S+ ).*$/,'$1'+k):l)}
- return{type:d.type,sdp:t.join('\r\n')}}
+function slim(d){return d.toJSON()}
 async function offer(id){const pc=new RTCPeerConnection(cfg);outs[id]=pc;
  local.getTracks().forEach(t=>pc.addTrack(t,local));
  pc.onicecandidate=e=>e.candidate&&sig(id,{c:e.candidate,r:'o'});
- pc.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(pc.connectionState)){pc.close();if(outs[id]===pc)delete outs[id]}};
+ pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='failed'||s==='closed'){pc.close();if(outs[id]===pc)delete outs[id]}else if(s==='disconnected')setTimeout(()=>{if(pc.connectionState==='disconnected'){pc.close();if(outs[id]===pc)delete outs[id]}},8000)};
  try{await pc.setLocalDescription(await pc.createOffer());sig(id,{s:slim(pc.localDescription)})}catch(e){delete outs[id]}}
 async function onSig(m){const d=m.data||{};if(m.isMe||d.to!==myPeer||!myPeer)return;const f=m.peer;
  try{
  if(d.s&&d.s.type==='offer'){if(ins[f])ins[f].close();const pc=ins[f]=new RTCPeerConnection(cfg);
-  pc.ontrack=e=>{streams[f]=e.streams[0];tiles()};
+  pc.ontrack=e=>{streams[f]=e.streams[0]||new MediaStream([e.track]);tiles()};
+  pc.onconnectionstatechange=()=>{cst[f]=pc.connectionState;tiles()};
   pc.onicecandidate=e=>e.candidate&&sig(f,{c:e.candidate,r:'a'});
   await pc.setRemoteDescription(d.s);flush('i'+f,pc);
   await pc.setLocalDescription(await pc.createAnswer());sig(f,{s:slim(pc.localDescription)})}
@@ -172,24 +182,24 @@ async function onSig(m){const d=m.data||{};if(m.isMe||d.to!==myPeer||!myPeer)ret
 function flush(k,pc){(pend[k]||[]).forEach(c=>pc.addIceCandidate(c).catch(()=>{}));pend[k]=[]}
 
 /* ---------- Anzeige ---------- */
-const T=new Map();
+const T=new Map(),cst={};
 function tiles(){const box=$('tiles');const ids=S.pl.map(p=>p.id);
  for(const[id,t]of T)if(!ids.includes(id)){t.el.remove();T.delete(id)}
  S.pl.forEach(p=>{let t=T.get(p.id);
   if(!t){const el=document.createElement('div');el.className='tile';
-   el.innerHTML='<div class="nm"></div><div class="sc"></div><div class="vw"><video autoplay playsinline muted></video><div class="ph">Keine Kamera</div></div>';
+   el.innerHTML='<div class="vw"><video autoplay playsinline muted></video><div class="ph">Keine Kamera</div></div><div class="pill"><span class="nm"></span>: <span class="sc"></span></div>';
    el.onclick=()=>setTurn(p.id);box.appendChild(el);
-   t={el,n:el.children[0],s:el.children[1],v:el.querySelector('video'),ph:el.querySelector('.ph')};T.set(p.id,t)}
-  t.n.textContent=p.name+(p.id===S.turn?' 🎯':'');t.s.textContent=p.sc+' Punkte';t.s.className='sc'+(p.sc<0?' neg':'');
+   t={el,n:el.querySelector('.nm'),s:el.querySelector('.sc'),pl:el.querySelector('.pill'),v:el.querySelector('video'),ph:el.querySelector('.ph')};T.set(p.id,t)}
+  t.n.textContent=p.name;t.s.textContent=p.sc;t.pl.classList.toggle('neg',p.sc<0);
   t.el.classList.toggle('turn',p.id===S.turn&&S.ph!=='end');
   const st=p.id===myPeer?local:streams[p.id];if(t.v.srcObject!==(st||null)){t.v.srcObject=st||null;if(st)t.v.play().catch(()=>{})}
-  t.ph.style.display=st?'none':'flex'});
- if(!ids.length&&!box.textContent)box.innerHTML='<div style="color:#667;align-self:center">Hier erscheinen die Spieler</div>';
+  t.ph.style.display=st?'none':'flex';t.ph.textContent=cst[p.id]==='connecting'||cst[p.id]==='new'?'Verbinde…':cst[p.id]==='failed'?'Verbindung fehlgeschlagen':'Keine Kamera'});
+ if(!ids.length&&!box.textContent)box.innerHTML='<div>Hier erscheinen die Spieler</div>';
  else if(ids.length&&box.firstElementChild&&box.firstElementChild.className!=='tile'){box.firstElementChild.remove()}}
-function bar(){let h='<b>🎯 QUIZ-ARENA</b>';
+function bar(){let h='<div class="logo"><i>◯</i>QUIZ ARENA<i>✦</i></div><div class="ctl">';
  if(role==='host'){h+=(S.ph==='board'?'<button class="s" onclick="hEnd()">Spiel beenden</button>':'')+(S.ph==='lobby'?'<button onclick="hStart()" '+(S.pl.length?'':'disabled')+'>Spiel starten</button>':'')}
  else if(role==='player'&&camOk)h+='<button class="s" onclick="cam()" '+(local?'disabled':'')+'>'+(local?'Kamera an':'📷 Kamera an')+'</button>';
- $('bar').innerHTML=h}
+ $('bar').innerHTML=h+'</div>'}
 function entry(){return'<div class="box"><h2>Willkommen</h2><p class="st">Raumcode: Host und alle Mitspieler geben denselben Code ein.</p><p><input type="text" id="rc" maxlength="20" placeholder="Raumcode"></p><p class="st">Spieler: Namen eingeben und beitreten (max. 4).</p><p><input type="text" id="nm" maxlength="14" placeholder="Dein Name"> <button onclick="join()">Beitreten</button></p><p class="st">oder</p><p><button class="s" onclick="beHost()">Als Host starten</button></p></div>'}
 function lobby(){const h=role==='host';return'<div class="box"><h2>Lobby</h2><p class="st">'+S.pl.length+' / 4 Spieler'+(h?' – Klicke unten auf einen Spieler, um den Startspieler zu wählen.':' – warte auf den Host…')+'</p>'+
  (S.turn?'<p class="st">Startspieler: <b style="color:#ffd24a">'+nm(S.turn)+'</b></p>':'')+'</div>'}
