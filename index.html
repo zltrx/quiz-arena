@@ -116,8 +116,10 @@ function sendEst(){send(estV)}
 
 /* ---------- Kamera (WebRTC, nur Video) ---------- */
 const cfg={iceServers:[{urls:'stun:stun.l.google.com:19302'}]},outs={},ins={},streams={},pend={};
-async function cam(){try{local=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240},audio:false});sync();draw()}
- catch(e){alert('Kamera nicht verfügbar: '+((e&&e.name)||'Fehler')+(window.isSecureContext?'':' (Seite läuft nicht über https/localhost)')+'. Bitte Kamera-Berechtigung im Browser prüfen und erneut klicken.');draw()}}
+const camMsg={NotAllowedError:'Zugriff verweigert. Windows: Einstellungen → Datenschutz & Sicherheit → Kamera → „Kamerazugriff“ und „Desktop-Apps den Zugriff auf Ihre Kamera erlauben“ einschalten. Im Browser: Schloss-Symbol in der Adressleiste → Kamera erlauben.',NotFoundError:'Es wurde keine Kamera gefunden.',NotReadableError:'Die Kamera wird gerade von einem anderen Programm benutzt (z. B. Discord, Zoom, OBS). Dort beenden und noch einmal klicken.'};
+async function cam(){try{if(!navigator.mediaDevices)throw{name:'Unsicher'};
+ local=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:320},height:{ideal:240}},audio:false});sync();draw()}
+ catch(e){const n=(e&&e.name)||'Fehler';alert('Kamera konnte nicht gestartet werden ('+n+').\n\n'+(camMsg[n]||(window.isSecureContext?'':'Die Seite läuft nicht über https oder localhost, daher sperrt der Browser die Kamera.')));draw()}}
 const sig=(to,o)=>room.emit('sig',Object.assign({to},o)).catch(()=>{});
 function sync(){if(!local||!myPeer)return;
  [hostPeer,...S.pl.map(p=>p.id)].forEach(id=>{if(id&&id!==myPeer&&!outs[id])offer(id)})}
