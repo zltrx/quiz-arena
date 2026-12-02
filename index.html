@@ -24,7 +24,10 @@ input[type=text],input[type=number]{font:inherit;padding:10px;border-radius:8px;
 .opts button:disabled{opacity:1;background:#ffffff0d;border-color:#ffffff22;color:#cfd6ff}
 .opts button.ok{background:var(--ok);color:#052;border-color:var(--ok)}
 .st{font-size:18px;margin:12px 0;color:var(--mut)}.big{background:var(--bad);color:#fff;font-size:26px;padding:20px 50px}
-#tiles{display:flex;gap:10px;justify-content:center;padding:10px;background:#0008;min-height:170px}
+#bot{display:flex;align-items:center;background:#0008}#tiles{flex:1;display:flex;gap:10px;justify-content:center;padding:10px;min-height:170px}
+#bz{width:130px;height:130px;flex:none;border-radius:50%;margin:0 20px;padding:0;font-size:17px;font-weight:900;letter-spacing:1px;color:#fff;border:6px solid #3a0000;background:radial-gradient(circle at 35% 30%,#ff8a8a,#d40000 60%,#7a0000);box-shadow:0 7px 0 #3a0000}
+#bz:disabled{filter:grayscale(.75) brightness(.5);box-shadow:none;transform:translateY(5px)}#bz:not(:disabled){animation:pulse 1s infinite}#bz:not(:disabled):active{transform:translateY(5px);box-shadow:0 2px 0 #3a0000}
+@keyframes pulse{50%{box-shadow:0 7px 0 #3a0000,0 0 30px #f00}}
 .tile{width:min(23%,230px);min-width:120px;background:var(--c1);border-radius:10px;overflow:hidden;border:3px solid transparent;position:relative}
 .tile.turn{border-color:var(--gold);box-shadow:0 0 18px #ffd24a88}.tile .nm{padding:5px 8px 0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .sc{padding:0 8px 4px;font-size:22px;font-weight:800;color:var(--gold)}.tile .sc.neg{color:var(--bad)}
@@ -36,40 +39,59 @@ input[type=text],input[type=number]{font:inherit;padding:10px;border-radius:8px;
 .g1{height:100%;background:linear-gradient(#ffd24a55,#c9971e)}.g2{height:70%;background:linear-gradient(#cfd8e655,#8a94a6)}.g3{height:50%;background:linear-gradient(#e0904a55,#9a5a22)}
 .four{font-size:18px;color:var(--mut)}
 </style></head><body>
-<div id="bar"></div><div id="main"></div><div id="tiles"></div>
+<div id="bar"></div><div id="main"></div><div id="bot"><div id="tiles"></div><button id="bz" onclick="buzz()" style="display:none" disabled>BUZZER</button></div>
 <script>
 const V=[100,200,300,400,500],C=['Allgemeinwissen','Geographie','Wahr oder Falsch','Schätzen','Flaggen'];
+const fe=c=>[...c.toUpperCase()].map(x=>String.fromCodePoint(127397+x.charCodeAt(0))).join('');
+function ff(i){i.outerHTML='<div style="font-size:110px;line-height:1.1">'+fe(i.dataset.c)+'</div>'}
 const Q=[
-[["Wie viele Farben hat ein Regenbogen?",["5","6","7","8"],2],
- ["Welches Gas nehmen Pflanzen bei der Fotosynthese auf?",["Sauerstoff","Kohlendioxid","Stickstoff","Helium"],1],
- ["Wer malte die Mona Lisa?",["Michelangelo","Raffael","Leonardo da Vinci","Rembrandt"],2],
- ["Welches Element hat das chemische Symbol Au?",["Silber","Gold","Aluminium","Argon"],1],
- ["Wer schrieb die Kritik der reinen Vernunft?",["Hegel","Kant","Nietzsche","Schopenhauer"],1]],
-[["Was ist die Hauptstadt von Frankreich?",["Lyon","Paris","Marseille","Nizza"],1],
- ["Welcher Fluss ist in Deutschland am längsten?",["Elbe","Rhein","Donau","Main"],1],
- ["Was ist die Hauptstadt von Australien?",["Sydney","Melbourne","Canberra","Perth"],2],
- ["Auf welchem Kontinent liegt die Atacama-Wüste?",["Afrika","Asien","Südamerika","Australien"],2],
- ["Was ist die Hauptstadt von Kasachstan?",["Almaty","Astana","Taschkent","Bischkek"],1]],
-[["Die Sonne ist ein Stern.",0],
- ["Ein Oktopus hat drei Herzen.",0],
- ["Ein Blitz schlägt nie zweimal an derselben Stelle ein.",1],
- ["Die Chinesische Mauer ist mit bloßem Auge vom Mond aus sichtbar.",1],
- ["Botanisch gesehen sind Bananen Beeren, Erdbeeren aber nicht.",0]],
-[["Wie viele Einwohner hat Deutschland (in Millionen)?",[0,200,84,6,"Mio."]],
- ["Wie hoch ist der Eiffelturm inklusive Antenne (in Metern)?",[100,600,330,30,"m"]],
- ["Wie viele Knochen hat ein erwachsener Mensch?",[100,400,206,15,""]],
- ["Wie weit ist der Mond von der Erde entfernt (in tausend km)?",[100,1000,384,40,"Tsd. km"]],
- ["Wie tief ist der Marianengraben (in Metern)?",[5000,15000,10935,600,"m"]]],
-[["Welches Land hat diese Flagge? 🇮🇹",["Irland","Italien","Mexiko","Ungarn"],1],
- ["Welches Land hat diese Flagge? 🇨🇦",["Österreich","Peru","Kanada","Polen"],2],
- ["Welches Land hat diese Flagge? 🇧🇷",["Portugal","Brasilien","Jamaika","Bolivien"],1],
- ["Welches Land hat diese Flagge? 🇳🇵",["Bhutan","Nepal","Sri Lanka","Tibet"],1],
- ["Welches Land hat diese Flagge? 🇨🇴",["Ecuador","Venezuela","Kolumbien","Bolivien"],2]]
-];
-function item(c,k){const r=Q[c][k];
+[ /* Allgemeinwissen */
+ [["Wie viele Farben hat ein Regenbogen?",["5","6","7","8"],2],["Welche Farbe entsteht aus Blau und Gelb?",["Grün","Orange","Lila","Braun"],0],["Wie viele Spieler hat eine Fußballmannschaft auf dem Feld?",["9","10","11","12"],2],["Welches Tier wird König der Tiere genannt?",["Tiger","Löwe","Elefant","Bär"],1],["Wie viele Beine hat eine Spinne?",["6","8","10","12"],1]],
+ [["Welches Gas nehmen Pflanzen bei der Fotosynthese auf?",["Sauerstoff","Kohlendioxid","Stickstoff","Helium"],1],["Wie heißt der größte Planet unseres Sonnensystems?",["Saturn","Jupiter","Neptun","Mars"],1],["Wie viele Zähne hat ein Erwachsener normalerweise (mit Weisheitszähnen)?",["28","30","32","36"],2],["Wer schrieb das Drama „Faust“?",["Schiller","Goethe","Lessing","Heine"],1],["In welcher Stadt steht der Schiefe Turm?",["Rom","Pisa","Florenz","Venedig"],1]],
+ [["Wer malte die Mona Lisa?",["Michelangelo","Raffael","Leonardo da Vinci","Rembrandt"],2],["Welches ist das härteste natürliche Material?",["Stahl","Diamant","Quarz","Titan"],1],["Wie viele Saiten hat eine klassische Gitarre?",["4","5","6","8"],2],["Welcher taube Komponist schrieb die 9. Sinfonie?",["Mozart","Beethoven","Bach","Brahms"],1],["Wie lautet das chemische Symbol für Natrium?",["N","Na","No","Nt"],1]],
+ [["Welches Element hat das chemische Symbol Au?",["Silber","Gold","Aluminium","Argon"],1],["In welchem Jahr landete der erste Mensch auf dem Mond?",["1965","1969","1972","1975"],1],["In welchem Land wurde das Papiergeld zuerst genutzt?",["China","Ägypten","Griechenland","Indien"],0],["Wer schrieb den Roman „1984“?",["Aldous Huxley","George Orwell","Ray Bradbury","Franz Kafka"],1],["Wie heißt der kleinste Knochen im menschlichen Körper?",["Steigbügel","Amboss","Hammer","Speiche"],0]],
+ [["Wer schrieb die Kritik der reinen Vernunft?",["Hegel","Kant","Nietzsche","Schopenhauer"],1],["Welche Schlacht beendete 1815 die Herrschaft Napoleons?",["Austerlitz","Waterloo","Leipzig","Trafalgar"],1],["Wer erhielt 1921 den Nobelpreis für Physik?",["Max Planck","Albert Einstein","Niels Bohr","Marie Curie"],1],["Wie heißt der Erreger der Pest?",["Yersinia pestis","Vibrio cholerae","Salmonella typhi","Bacillus anthracis"],0],["Aus welcher Sprache stammt das Wort „Algebra“?",["Griechisch","Arabisch","Latein","Persisch"],1]]
+],
+[ /* Geographie */
+ [["Was ist die Hauptstadt von Frankreich?",["Lyon","Paris","Marseille","Nizza"],1],["Auf welchem Kontinent liegt Ägypten?",["Asien","Afrika","Europa","Südamerika"],1],["Welcher Ozean ist der größte?",["Atlantik","Indischer Ozean","Pazifik","Arktischer Ozean"],2],["Was ist die Hauptstadt von Deutschland?",["München","Berlin","Hamburg","Frankfurt"],1],["Wie heißt der höchste Berg der Welt?",["K2","Mount Everest","Mont Blanc","Kilimandscharo"],1]],
+ [["Welcher Fluss ist in Deutschland am längsten?",["Elbe","Rhein","Donau","Main"],1],["Was ist die Hauptstadt von Spanien?",["Barcelona","Madrid","Sevilla","Valencia"],1],["Welches Land hat die meisten Einwohner?",["USA","China","Indien","Indonesien"],2],["Welches ist das flächengrößte Land der Erde?",["Kanada","Russland","China","USA"],1],["Wie heißt die größte Insel der Erde?",["Grönland","Madagaskar","Borneo","Neuguinea"],0]],
+ [["Was ist die Hauptstadt von Australien?",["Sydney","Melbourne","Canberra","Perth"],2],["Welcher Fluss ist der längste Afrikas?",["Kongo","Nil","Niger","Sambesi"],1],["Was ist die Hauptstadt von Kanada?",["Toronto","Vancouver","Ottawa","Montreal"],2],["In welchem Land liegt Machu Picchu?",["Bolivien","Peru","Chile","Mexiko"],1],["Welches Meer liegt zwischen Europa und Afrika?",["Rotes Meer","Mittelmeer","Schwarzes Meer","Nordsee"],1]],
+ [["Auf welchem Kontinent liegt die Atacama-Wüste?",["Afrika","Asien","Südamerika","Australien"],2],["Was ist die Hauptstadt der Türkei?",["Istanbul","Ankara","Izmir","Antalya"],1],["Welcher See ist der tiefste der Welt?",["Baikalsee","Titicacasee","Victoriasee","Genfer See"],0],["Was ist die Hauptstadt von Neuseeland?",["Auckland","Wellington","Christchurch","Queenstown"],1],["Welche Meerenge trennt Europa und Afrika im Westen?",["Bosporus","Gibraltar","Dardanellen","Ärmelkanal"],1]],
+ [["Was ist die Hauptstadt von Kasachstan?",["Almaty","Astana","Taschkent","Bischkek"],1],["Was ist die Hauptstadt von Myanmar?",["Rangun","Naypyidaw","Mandalay","Bangkok"],1],["Was ist die Hauptstadt von Bhutan?",["Thimphu","Kathmandu","Dhaka","Paro"],0],["Von welchem Land ist Ouagadougou die Hauptstadt?",["Mali","Burkina Faso","Niger","Togo"],1],["Welcher ist der längste Fluss Europas?",["Donau","Wolga","Rhein","Dnepr"],1]]
+],
+[ /* Wahr oder Falsch: 0 = Wahr, 1 = Falsch */
+ [["Die Sonne ist ein Stern.",0],["Wale sind Fische.",1],["Wasser kocht bei Normaldruck bei 100 °C.",0],["Spinnen sind Insekten.",1],["Der Mond leuchtet selbst.",1]],
+ [["Ein Oktopus hat drei Herzen.",0],["Haie haben Knochen im Skelett.",1],["Die Erde ist an den Polen leicht abgeplattet.",0],["Pinguine leben am Nordpol.",1],["Tomaten sind botanisch gesehen Beeren.",0]],
+ [["Ein Blitz schlägt nie zweimal an derselben Stelle ein.",1],["Goldfische haben ein Gedächtnis von nur drei Sekunden.",1],["Schall breitet sich im Vakuum nicht aus.",0],["Der Eiffelturm wird im Sommer durch Wärme etwas höher.",0],["Kamele speichern in ihren Höckern Wasser.",1]],
+ [["Die Chinesische Mauer ist mit bloßem Auge vom Mond aus sichtbar.",1],["Napoleon war für seine Zeit außergewöhnlich klein.",1],["Menschen nutzen nur 10 % ihres Gehirns.",1],["Die Venus ist heißer als der Merkur.",0],["Das Wort „Quarantäne“ geht auf das italienische Wort für „vierzig“ zurück.",0]],
+ [["Botanisch gesehen sind Bananen Beeren, Erdbeeren aber nicht.",0],["Wombats produzieren würfelförmigen Kot.",0],["Ein Tag auf der Venus dauert länger als ein Venusjahr.",0],["Gummibärchen wurden in der Schweiz erfunden.",1],["Wasser kann am Tripelpunkt gleichzeitig fest, flüssig und gasförmig sein.",0]]
+],
+[ /* Schätzen: [min, max, Lösung, Toleranz, Einheit] */
+ [["Wie viele Einwohner hat Deutschland (in Millionen)?",[0,200,84,6,"Mio."]],["Wie viele Minuten hat ein Tag?",[500,3000,1440,100,"Min."]],["Wie viele Tasten hat ein Klavier?",[20,150,88,8,""]],["Wie viele Mitgliedsstaaten hat die EU?",[10,50,27,3,""]],["Wie viele Stunden hat eine Woche?",[50,300,168,15,"Std."]]],
+ [["Wie hoch ist der Eiffelturm inklusive Antenne (in Metern)?",[100,600,330,30,"m"]],["Wie hoch ist die Zugspitze (in Metern)?",[1500,4500,2962,200,"m"]],["Wie viele Einwohner hat Berlin (in Millionen)?",[1,10,4,1,"Mio."]],["Wie alt wird eine Hauskatze im Schnitt (in Jahren)?",[3,30,15,3,"Jahre"]],["Wie weit ist es von Berlin nach München (Luftlinie in km)?",[100,1000,504,60,"km"]]],
+ [["Wie viele Knochen hat ein erwachsener Mensch?",[100,400,206,15,""]],["Wie lang ist der Rhein insgesamt (in km)?",[500,2500,1233,150,"km"]],["Wie hoch ist die Freiheitsstatue inklusive Sockel (in Metern)?",[30,200,93,12,"m"]],["In welchem Jahr wurde die Berliner Mauer gebaut?",[1900,2000,1961,3,""]],["Wie weit kommt Licht in einer Sekunde (in tausend km)?",[50,1000,300,30,"Tsd. km"]]],
+ [["Wie weit ist der Mond von der Erde entfernt (in tausend km)?",[100,1000,384,40,"Tsd. km"]],["Wie hoch ist der Mount Everest (in Metern)?",[5000,12000,8849,300,"m"]],["In welchem Jahr sank die Titanic?",[1850,1950,1912,3,""]],["Wie lang ist der Erdumfang am Äquator (in tausend km)?",[10,100,40,4,"Tsd. km"]],["Wie heiß ist die Sonnenoberfläche (in °C)?",[1000,15000,5500,700,"°C"]]],
+ [["Wie tief ist der Marianengraben (in Metern)?",[5000,15000,10935,600,"m"]],["Wie viele Menschen leben auf der Erde (in Milliarden)?",[1,15,8,1,"Mrd."]],["Wie weit ist die Sonne von der Erde entfernt (in Millionen km)?",[50,400,150,12,"Mio. km"]],["Wie alt ist das Universum (in Milliarden Jahren)?",[1,50,14,2,"Mrd. Jahre"]],["Wie hoch ist der Burj Khalifa (in Metern)?",[300,1500,828,60,"m"]]]
+],
+[ /* Flaggen: [Ländercode, Optionen, Lösung] */
+ [["it",["Irland","Italien","Mexiko","Ungarn"],1],["de",["Belgien","Deutschland","Österreich","Niederlande"],1],["fr",["Spanien","Schweden","Frankreich","Griechenland"],2],["us",["Kanada","USA","Brasilien","Australien"],1],["jp",["China","Südkorea","Japan","Bangladesch"],2]],
+ [["ca",["Österreich","Peru","Kanada","Polen"],2],["ch",["Dänemark","Schweiz","Tonga","England"],1],["se",["Norwegen","Finnland","Schweden","Dänemark"],2],["es",["Portugal","Spanien","Rumänien","Mexiko"],1],["gr",["Israel","Finnland","Griechenland","Uruguay"],2]],
+ [["br",["Portugal","Brasilien","Jamaika","Bolivien"],1],["tr",["Tunesien","Türkei","Marokko","Pakistan"],1],["in",["Niger","Indien","Irland","Elfenbeinküste"],1],["za",["Südafrika","Kenia","Nigeria","Simbabwe"],0],["kr",["Japan","Südkorea","Taiwan","Nordkorea"],1]],
+ [["np",["Bhutan","Nepal","Sri Lanka","Tibet"],1],["ar",["Uruguay","Honduras","Argentinien","El Salvador"],2],["be",["Deutschland","Belgien","Rumänien","Litauen"],1],["nz",["Australien","Neuseeland","Fidschi","Tuvalu"],1],["pt",["Spanien","Portugal","Mexiko","Bolivien"],1]],
+ [["co",["Ecuador","Venezuela","Kolumbien","Bolivien"],2],["bt",["Bhutan","Wales","Nepal","Mongolei"],0],["kz",["Kasachstan","Usbekistan","Kirgisistan","Turkmenistan"],0],["mz",["Simbabwe","Mosambik","Angola","Sambia"],1],["lk",["Sri Lanka","Bangladesch","Malediven","Myanmar"],0]]
+]];
+function item(c,k,i){const r=Q[c][k][i];
  if(c==2)return{t:r[0],o:["Wahr","Falsch"],a:r[1],ah:["Wahr","Falsch"][r[1]]};
  if(c==3){const e=r[1];return{t:r[0],e:{min:e[0],max:e[1],a:e[2],tol:e[3],u:e[4]},ah:e[2]+" "+e[4]+" (±"+e[3]+" gilt als richtig)"}}
+ if(c==4)return{t:"Welches Land hat diese Flagge?",f:r[0],o:r[1],a:r[2],ah:"ABCD"[r[2]]+": "+r[1][r[2]]};
  return{t:r[0],o:r[1],a:r[2],ah:"ABCD"[r[2]]+": "+r[1][r[2]]}}
+function rollPicks(){let seen=[];try{seen=JSON.parse(localStorage.getItem('qaSeen')||'[]')}catch(e){}
+ const pk=C.map((_,c)=>V.map((_,k)=>{const n=Q[c][k].length;let free=[...Array(n).keys()].filter(i=>!seen.includes(c+'-'+k+'-'+i));
+  if(!free.length){seen=seen.filter(s=>!s.startsWith(c+'-'+k+'-'));free=[...Array(n).keys()]}
+  const i=free[Math.floor(Math.random()*free.length)];seen.push(c+'-'+k+'-'+i);return i}));
+ try{localStorage.setItem('qaSeen',JSON.stringify(seen))}catch(e){}return pk}
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=660;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},250)}catch(e){}}
+let lastBz=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 let room=null,canHost=false,role=null,myPeer=null,hostPeer=null,myName='',G=null,last='',estV=null,local=null,camOk=true;
@@ -78,11 +100,11 @@ const nm=id=>{const p=S.pl.find(x=>x.id===id);return p?esc(p.name):'?'};
 
 /* ---------- Host-Logik ---------- */
 function pub(){const q=G.q;let pq=null;
- if(q){const r=q.st==='reveal';pq={c:q.c,v:q.v,t:q.t,o:q.o,e:q.e&&{min:q.e.min,max:q.e.max,u:q.e.u},st:q.st,who:q.who,buz:q.buz,tried:q.tried,msg:q.msg,win:q.win,a:r?q.a:undefined,an:r?q.an:undefined}}
+ if(q){const r=q.st==='reveal';pq={c:q.c,v:q.v,t:q.t,f:q.f,o:q.o,e:q.e&&{min:q.e.min,max:q.e.max,u:q.e.u},st:q.st,who:q.who,buz:q.buz,tried:q.tried,msg:q.msg,win:q.win,a:r?q.a:undefined,an:r?q.an:undefined}}
  return{ph:G.ph,pl:G.pl,turn:G.turn,used:G.used,q:pq}}
 function push(){S=pub();draw();if(room)room.emit('state',S).catch(()=>{})}
 function pick(c,k){if(role!=='host'||G.ph!=='board'||G.q||G.used[c+'-'+k])return;
- const it=item(c,k);G.q={c,k,v:V[k],t:it.t,o:it.o,e:it.e,a:it.a,ah:it.ah,st:'turn',who:G.turn,buz:null,tried:[],msg:'',win:null};push()}
+ const it=item(c,k,G.pk[c][k]);G.q={c,k,v:V[k],t:it.t,f:it.f,o:it.o,e:it.e,a:it.a,ah:it.ah,st:'turn',who:G.turn,buz:null,tried:[],msg:'',win:null};push()}
 function answer(pid,v){const q=G.q;if(!q||q.st==='reveal')return;v=Number(v);if(isNaN(v))return;
  if(!((q.st==='turn'&&pid===q.who)||(q.st==='steal'&&pid===q.buz)))return;
  const p=G.pl.find(x=>x.id===pid);if(!p)return;
@@ -96,13 +118,13 @@ function hostAct(m){const d=m.data||{};if(!d.t)return;
   if(p)p.name=n;else if(G.pl.length<4){G.pl.push({id:m.peer,name:n,sc:0});if(!G.turn)G.turn=m.peer}else return;push()}
  else if(d.t==='answer')answer(m.peer,d.v);
  else if(d.t==='buzz'){const q=G.q;if(q&&q.st==='steal'&&!q.buz&&!q.tried.includes(m.peer)&&G.pl.some(x=>x.id===m.peer)){q.buz=m.peer;push()}}}
-function hStart(){if(G.pl.length&&G.turn){G.ph='board';push()}}
+function hStart(){if(G.pl.length&&G.turn){G.pk=rollPicks();G.ph='board';push()}}
 function hEnd(){if(confirm('Spiel wirklich beenden?')){G.q=null;G.ph='end';push()}}
 function hReveal(){const q=G.q;q.st='reveal';q.an=q.ah;q.msg='Aufgelöst';push()}
 function hNext(){const q=G.q;G.used[q.c+'-'+q.k]=1;
  if(q.win)G.turn=q.win;else{const i=G.pl.findIndex(x=>x.id===G.turn);G.turn=G.pl[(i+1)%G.pl.length].id}
  G.q=null;if(Object.keys(G.used).length>=25)G.ph='end';push()}
-function hNew(){G.pl.forEach(p=>p.sc=0);G.used={};G.q=null;G.ph='board';push()}
+function hNew(){G.pl.forEach(p=>p.sc=0);G.used={};G.q=null;G.pk=rollPicks();G.ph='board';push()}
 function setTurn(id){if(role==='host'&&S.ph!=='end'&&!S.q){G.turn=id;push()}}
 
 /* ---------- Spieler ---------- */
@@ -173,24 +195,29 @@ function board(){let h='<div class="box"><p class="st">Am Zug: <b style="color:#
  return h+'</div>'}
 function qView(){const q=S.q,rv=q.st==='reveal';
  const mine=role==='player'&&((q.st==='turn'&&q.who===myPeer)||(q.st==='steal'&&q.buz===myPeer));
- let h='<div class="box"><div class="qh">'+C[q.c].toUpperCase()+' · '+q.v+' PUNKTE</div><div class="qt">'+esc(q.t)+'</div>';
+ let h='<div class="box"><div class="qh">'+C[q.c].toUpperCase()+' · '+q.v+' PUNKTE</div>';
+ if(q.f)h+='<p><img src="https://flagcdn.com/w320/'+q.f+'.png" data-c="'+q.f+'" onerror="ff(this)" style="height:130px;border-radius:6px;border:2px solid #fff3"></p>';
+ h+='<div class="qt">'+esc(q.t)+'</div>';
  if(q.o){h+='<div class="opts">'+q.o.map((o,i)=>'<button '+(mine?'onclick="send('+i+')"':'disabled')+(rv&&q.a===i?' class="ok"':'')+'>'+(q.o.length>2?'ABCD'[i]+': ':'')+esc(o)+'</button>').join('')+'</div>'}
  else if(mine){if(estV==null)estV=Math.round((q.e.min+q.e.max)/2);
   h+='<p><input type="range" id="er" min="'+q.e.min+'" max="'+q.e.max+'" value="'+estV+'" style="width:min(80%,500px)" oninput="estV=+this.value;$(\'en\').value=estV"></p><p><input type="number" id="en" value="'+estV+'" oninput="estV=+this.value;$(\'er\').value=estV"> '+esc(q.e.u)+' <button onclick="sendEst()">Antwort senden</button></p>'}
  let s='';
  if(q.st==='turn')s=nm(q.who)+' ist dran'+(mine?' – deine Antwort!':'');
- else if(q.st==='steal')s=q.buz?'🔔 '+nm(q.buz)+' antwortet…'+(mine?' – deine Antwort!':''):'Freigegeben! Wer buzzert zuerst?';
+ else if(q.st==='steal'){
+  if(q.msg)s+='<div style="color:#ff5a6a;font-weight:800">'+esc(q.msg)+'</div>';
+  s+=q.buz?'<div style="color:#ffd24a;font-size:28px;font-weight:800;margin-top:6px">🔔 '+nm(q.buz)+' hat gebuzzert!'+(mine?' Du bist dran!':'')+'</div>':'<div style="margin-top:6px">Freigegeben – wer buzzert zuerst? 🔔</div>'}
  else s=esc(q.msg);
- if(q.msg&&!rv&&q.st==='steal'&&!q.buz)s+='<br><small>'+esc(q.msg)+'</small>';
  h+='<div class="st">'+s+'</div>';
  if(rv&&q.an)h+='<div class="st" style="color:#3ddc84">Lösung: '+esc(q.an)+'</div>';
- if(role==='player'&&q.st==='steal'&&!q.buz&&!q.tried.includes(myPeer)&&S.pl.some(p=>p.id===myPeer))h+='<button class="big" onclick="buzz()">🔔 BUZZER</button>';
  if(role==='host'){if(!rv)h+='<div class="st">Lösung (nur Host): <b>'+esc(G.q.ah)+'</b></div><button class="s" onclick="hReveal()">Auflösen / überspringen</button>';else h+='<button onclick="hNext()">Weiter</button>'}
  return h+'</div>'}
 function podium(){const s=[...S.pl].sort((a,b)=>b.sc-a.sc);const b=(p,c,i)=>p?'<div class="'+c+'"><span>'+['🥇','🥈','🥉'][i]+'</span><span class="n">'+esc(p.name)+'</span><span class="p">'+p.sc+'</span></div>':'';
  return'<div class="box"><h2>🏆 Siegerehrung</h2><div class="pod">'+b(s[1],'g2',1)+b(s[0],'g1',0)+b(s[2],'g3',2)+'</div>'+
  (s[3]?'<div class="four">4. Platz: '+esc(s[3].name)+' – '+s[3].sc+' Punkte</div>':'')+(role==='host'?'<p><button onclick="hNew()">Neue Runde (gleiche Spieler)</button></p>':'')+'</div>'}
 function draw(){bar();tiles();
+ const bzb=$('bz'),can=role==='player'&&S.q&&S.q.st==='steal'&&!S.q.buz&&!S.q.tried.includes(myPeer);
+ bzb.style.display=role==='player'?'block':'none';bzb.disabled=!can;
+ const nb=(S.q&&S.q.buz)||null;if(nb&&nb!==lastBz)beep();lastBz=nb;
  const k=JSON.stringify([S,role,myPeer,G&&G.q&&G.q.ah,!!local]);if(k===last)return;last=k;
  if(!S.q)estV=null;
  $('main').innerHTML=!role?entry():S.q?qView():S.ph==='lobby'?lobby():S.ph==='end'?podium():board()}
@@ -209,6 +236,7 @@ function connect(){const c=(($('rc')||{}).value||'').trim().toLowerCase().replac
   room.on('sig',onSig)}
  return true}
 canHost=true;
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&role==='player'&&!/INPUT/.test((document.activeElement||{}).tagName||'')){e.preventDefault();if(!$('bz').disabled)buzz()}});
 fetch('/config').then(r=>r.json()).then(j=>{if(j.iceServers)cfg.iceServers=j.iceServers}).catch(()=>{});
 last='';draw();
 </script></body></html>
