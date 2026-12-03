@@ -106,7 +106,7 @@ function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(
 let lastBz=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let room=null,canHost=false,role=null,myPeer=null,hostPeer=null,myName='',G=null,last='',estV=null,local=null,camOk=true;
+let room=null,roomCode='',canHost=false,role=null,myPeer=null,hostPeer=null,myName='',G=null,last='',estV=null,local=null,camOk=true;
 let S={ph:'lobby',pl:[],turn:null,used:{},q:null};
 const nm=id=>{const p=S.pl.find(x=>x.id===id);return p?esc(p.name):'?'};
 
@@ -114,7 +114,8 @@ const nm=id=>{const p=S.pl.find(x=>x.id===id);return p?esc(p.name):'?'};
 function pub(){const q=G.q;let pq=null;
  if(q){const r=q.st==='reveal';pq={c:q.c,v:q.v,t:q.t,f:q.f,o:q.o,e:q.e&&{min:q.e.min,max:q.e.max,u:q.e.u},st:q.st,who:q.who,buz:q.buz,tried:q.tried,msg:q.msg,win:q.win,a:r?q.a:undefined,an:r?q.an:undefined}}
  return{ph:G.ph,pl:G.pl.map(p=>({id:p.id,name:p.name,sc:p.sc,off:(G.gone||[]).includes(p.id)})),turn:G.turn,used:G.used,q:pq}}
-function push(){S=pub();draw();if(room)room.emit('state',S).catch(()=>{})}
+function save(){try{localStorage.setItem('qaG-'+roomCode,JSON.stringify({t:Date.now(),G}))}catch(e){}}
+function push(){S=pub();draw();if(role==='host')save();if(room)room.emit('state',S).catch(()=>{})}
 function pick(c,k){if(role!=='host'||G.ph!=='board'||G.q||G.used[c+'-'+k])return;
  const it=item(c,k,G.pk[c][k]);G.q={c,k,v:V[k],t:it.t,f:it.f,o:it.o,e:it.e,a:it.a,ah:it.ah,st:'turn',who:G.turn,buz:null,tried:[],msg:'',win:null};push()}
 function answer(pid,v){const q=G.q;if(!q||q.st==='reveal')return;v=Number(v);if(isNaN(v))return;
@@ -149,7 +150,14 @@ function setTurn(id){if(role==='host'&&S.ph!=='end'&&!S.q){G.turn=id;push()}}
 function join(){const n=($('nm')||{}).value;if(!n||!n.trim()){alert('Bitte einen Namen eingeben.');return}if(!connect())return;myName=n.trim();role='player';
  const go=()=>room.emit('act',{t:'join',name:myName}).catch(()=>{});go();
  setInterval(()=>{if(!S.pl.some(p=>p.id===myPeer))go()},3000);draw()}
-function beHost(){if(!connect())return;role='host';G={ph:'lobby',pl:[],turn:null,used:{},q:null};push();setInterval(()=>room.emit('state',S).catch(()=>{}),2500)}
+/* Host-Anspruch beim Server: pro Raum nur ein Host (ein paar Versuche, falls der alte Tab gerade erst geschlossen wurde) */
+async function claim(){for(let i=0;i<3;i++){try{const r=await fetch('/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:roomCode,id:room.id})});
+  if(r.status===204||r.status===404)return true;if(r.status!==409)return false}catch(e){return false}await new Promise(r=>setTimeout(r,1500))}return false}
+async function beHost(){if(beHost.busy||!connect())return;beHost.busy=true;
+ if(!await claim()){beHost.busy=false;alert('In diesem Raum gibt es schon einen Host. Tritt als Spieler bei oder nimm einen anderen Raumcode. (Gerade neu geladen? Dann in ein paar Sekunden nochmal versuchen.)');return}
+ let g=null;try{const v=JSON.parse(localStorage.getItem('qaG-'+roomCode)||'null');
+  if(v&&v.G&&Date.now()-v.t<216e5&&confirm('In diesem Raum gibt es eine gespeicherte Runde. Fortsetzen?\n(Abbrechen = neue Runde)'))g=v.G}catch(e){}
+ role='host';G=g||{ph:'lobby',pl:[],turn:null,used:{},q:null};push();setInterval(()=>room.emit('state',S).catch(()=>{}),2500)}
 const send=v=>room.emit('act',{t:'answer',v}).catch(()=>{});
 const buzz=()=>room.emit('act',{t:'buzz'}).catch(()=>{});
 function sendEst(){send(estV)}
@@ -248,11 +256,11 @@ function draw(){bar();tiles();
 function makeRoom(code){const id=Math.random().toString(36).slice(2,10)+Date.now().toString(36),L={};
  const es=new EventSource('/events?room='+encodeURIComponent(code)+'&id='+id);es.onopen=()=>(L._open||[]).forEach(f=>f());
  es.onmessage=e=>{const m=JSON.parse(e.data),me=m.peer===id;(L[m.topic]||[]).forEach(f=>f({topic:m.topic,data:m.data,peer:m.peer,isMe:me,sameTab:me}))};
- return{on:(t,f)=>{(L[t]=L[t]||[]).push(f)},
+ return{id,on:(t,f)=>{(L[t]=L[t]||[]).push(f)},
   emit:(t,d)=>fetch('/emit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:code,topic:t,data:d,peer:id})}).then(()=>{})}}
 function connect(){const c=(($('rc')||{}).value||'').trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g,'').slice(0,20);
  if(!c){alert('Bitte einen Raumcode eingeben (z. B. freunde1). Alle Mitspieler und der Host nutzen denselben Code.');return false}
- if(!room){room=makeRoom(c);
+ if(!room){roomCode=c;room=makeRoom(c);
   room.on('state',m=>{if(m.isMe&&m.sameTab){myPeer=m.peer;return}if(role==='host')return;hostPeer=m.peer;S=m.data;draw();sync()});
   room.on('act',m=>{if(m.isMe&&m.sameTab){myPeer=m.peer;draw();return}if(role==='host')hostAct(m)});
   room.on('sig',onSig);
