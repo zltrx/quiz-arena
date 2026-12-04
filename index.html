@@ -64,6 +64,8 @@ input[type=range]{accent-color:#fff}
 .pod .n{font-size:20px;font-weight:700}.pod .p{font-size:30px;font-weight:800}.pod .r{font-size:34px;font-weight:800}
 .g1{height:100%;background:#fff}.g2{height:70%;background:#ffffffd9}.g3{height:50%;background:#ffffffa6}
 .four{font-size:19px;color:#ffffffe6}
+body.ov{background:none;display:block}.orow{display:flex;height:100vh;width:100%}.ot{flex:1;min-width:0;position:relative}.ot.turn::after{content:'';position:absolute;inset:0;border:4px solid #fff;pointer-events:none}.ot.turn .pill{background:var(--pdd);color:#fff}.ov .pill{font-size:clamp(14px,min(7vw,12vh),64px)}
+body.ob{display:block;overflow:auto;padding:22px 26px}.ob h2{margin:0 0 10px}.ob p,.ob li{line-height:1.5;font-size:15px}.ob .st{font-size:15px}.orw{margin:12px 0}.orw b{display:block;margin-bottom:5px}.orw input{width:calc(100% - 118px);text-align:left;font-size:13px;padding:9px 12px;border-radius:10px;border:2px solid #ffffff88;background:#ffffff1f;color:#fff;margin-right:8px}.orw button{padding:9px 14px;font-size:14px}
 </style></head><body>
 <div id="bar"></div><div id="main"></div><div id="bot"><div id="tiles"></div></div><button id="bz" onclick="buzz()" style="display:none" disabled>BUZZER</button>
 <script>
@@ -120,7 +122,7 @@ function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(
 let lastBz=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let room=null,canHost=false,role=null,myPeer=null,hostPeer=null,myName='',G=null,last='',estV=null,local=null,camOk=true;
+let room=null,canHost=false,role=null,myPeer=null,hostPeer=null,myName='',G=null,last='',estV=null,obsDone=false,roomCode='';
 let S={ph:'lobby',pl:[],turn:null,used:{},q:null};
 const nm=id=>{const p=S.pl.find(x=>x.id===id);return p?esc(p.name):'?'};
 
@@ -168,60 +170,24 @@ const send=v=>room.emit('act',{t:'answer',v}).catch(()=>{});
 const buzz=()=>room.emit('act',{t:'buzz'}).catch(()=>{});
 function sendEst(){send(estV)}
 
-/* ---------- Kamera (WebRTC, nur Video) ---------- */
-const cfg={iceServers:[{urls:'stun:stun.l.google.com:19302'}]},outs={},ins={},streams={},pend={};
-const camMsg={NotAllowedError:'Zugriff verweigert. Windows: Einstellungen → Datenschutz & Sicherheit → Kamera → „Kamerazugriff“ und „Desktop-Apps den Zugriff auf Ihre Kamera erlauben“ einschalten. Im Browser: Schloss-Symbol in der Adressleiste → Kamera erlauben.',NotFoundError:'Es wurde keine Kamera gefunden.',NotReadableError:'Die Kamera lässt sich nicht öffnen, weil sie vermutlich schon belegt ist – auch wenn du es nicht merkst.\n\n• Läuft das Spiel gleichzeitig im Browser UND in der App auf diesem PC? Dann darf nur EIN Fenster die Kamera starten.\n• Beende Discord, Teams, Zoom, OBS (auch die virtuelle Kamera), die Windows-Kamera-App und Phone Link.\n• Ein Virenscanner mit Webcam-Schutz kann die Kamera ebenfalls sperren.\n• Hilft alles nichts: Programme komplett beenden (Task-Manager) oder den PC neu starten.'};
-async function getCam(){let err;
- for(const c of [{video:{width:{ideal:320},height:{ideal:240}},audio:false},{video:true,audio:false}]){try{return await navigator.mediaDevices.getUserMedia(c)}catch(e){err=e}}
- try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId);
-  for(const d of ds){try{return await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:d.deviceId}},audio:false})}catch(e){err=e}}}catch(e){}
- throw err}
-async function cam(){try{if(!navigator.mediaDevices)throw{name:'Unsicher'};
- local=await getCam();sync();draw()}
- catch(e){const n=(e&&e.name)||'Fehler';alert('Kamera konnte nicht gestartet werden ('+n+').\n\n'+(camMsg[n]||(window.isSecureContext?'':'Die Seite läuft nicht über https oder localhost, daher sperrt der Browser die Kamera.')));draw()}}
-const sig=(to,o)=>room.emit('sig',Object.assign({to},o)).catch(()=>{});
-function sync(){if(!local||!myPeer)return;
- [hostPeer,...S.pl.map(p=>p.id)].forEach(id=>{if(id&&id!==myPeer&&!outs[id])offer(id)})}
-function slim(d){return d.toJSON()}
-async function offer(id){const pc=new RTCPeerConnection(cfg);outs[id]=pc;
- local.getTracks().forEach(t=>pc.addTrack(t,local));
- pc.onicecandidate=e=>e.candidate&&sig(id,{c:e.candidate,r:'o'});
- pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='failed'||s==='closed'){pc.close();if(outs[id]===pc)delete outs[id]}else if(s==='disconnected')setTimeout(()=>{if(pc.connectionState==='disconnected'){pc.close();if(outs[id]===pc)delete outs[id]}},8000)};
- try{await pc.setLocalDescription(await pc.createOffer());sig(id,{s:slim(pc.localDescription)})}catch(e){delete outs[id]}}
-async function onSig(m){const d=m.data||{};if(m.isMe||d.to!==myPeer||!myPeer)return;const f=m.peer;
- try{
- if(d.s&&d.s.type==='offer'){if(ins[f])ins[f].close();const pc=ins[f]=new RTCPeerConnection(cfg);
-  pc.ontrack=e=>{streams[f]=e.streams[0]||new MediaStream([e.track]);tiles()};
-  pc.onconnectionstatechange=()=>{cst[f]=pc.connectionState;tiles()};
-  pc.onicecandidate=e=>e.candidate&&sig(f,{c:e.candidate,r:'a'});
-  await pc.setRemoteDescription(d.s);flush('i'+f,pc);
-  await pc.setLocalDescription(await pc.createAnswer());sig(f,{s:slim(pc.localDescription)})}
- else if(d.s&&d.s.type==='answer'&&outs[f]){await outs[f].setRemoteDescription(d.s);flush('o'+f,outs[f])}
- else if(d.c){const pc=d.r==='o'?ins[f]:outs[f],k=(d.r==='o'?'i':'o')+f;
-  if(pc&&pc.remoteDescription)await pc.addIceCandidate(d.c);else(pend[k]=pend[k]||[]).push(d.c)}
- }catch(e){}}
-function flush(k,pc){(pend[k]||[]).forEach(c=>pc.addIceCandidate(c).catch(()=>{}));pend[k]=[]}
-
 /* ---------- Anzeige ---------- */
-const T=new Map(),cst={};
-function tiles(){const box=$('tiles');const ids=S.pl.map(p=>p.id);
+const T=new Map();
+function tiles(){const box=$('tiles'),ids=S.pl.map(p=>p.id);
  for(const[id,t]of T)if(!ids.includes(id)){t.el.remove();T.delete(id)}
  S.pl.forEach(p=>{let t=T.get(p.id);
   if(!t){const el=document.createElement('div');el.className='tile';
-   el.innerHTML='<div class="vw"><video autoplay playsinline muted></video><div class="ph">Keine Kamera</div></div><div class="pill"><span class="nm"></span>: <span class="sc"></span></div>';
-   el.onclick=()=>setTurn(p.id);box.appendChild(el);
-   t={el,n:el.querySelector('.nm'),s:el.querySelector('.sc'),pl:el.querySelector('.pill'),v:el.querySelector('video'),ph:el.querySelector('.ph')};T.set(p.id,t)}
+   el.innerHTML='<div class="pill"><span class="nm"></span>: <span class="sc"></span></div>';
+   el.onclick=()=>setTurn(p.id);
+   t={el,n:el.querySelector('.nm'),s:el.querySelector('.sc'),pl:el.querySelector('.pill')};T.set(p.id,t)}
   t.n.textContent=p.name+(p.off?' ⚠':'');t.el.classList.toggle('off',!!p.off);t.s.textContent=p.sc;t.pl.classList.toggle('neg',p.sc<0);
-  t.el.classList.toggle('turn',p.id===S.turn&&S.ph!=='end');
-  const st=p.id===myPeer?local:streams[p.id];if(t.v.srcObject!==(st||null)){t.v.srcObject=st||null;if(st)t.v.play().catch(()=>{})}
-  t.ph.style.display=st?'none':'flex';t.ph.textContent=cst[p.id]==='connecting'||cst[p.id]==='new'?'Verbinde…':cst[p.id]==='failed'?'Verbindung fehlgeschlagen':'Keine Kamera'});
- if(!ids.length&&!box.textContent)box.innerHTML='<div>Hier erscheinen die Spieler</div>';
+  t.el.classList.toggle('turn',p.id===S.turn&&S.ph!=='end');box.appendChild(t.el)});
+ if(!ids.length&&!box.textContent)box.innerHTML='<div>Hier ist Platz für die Kameras der Streamer</div>';
  else if(ids.length&&box.firstElementChild&&box.firstElementChild.className!=='tile'){box.firstElementChild.remove()}}
 const DD='<svg class="dd" style="left:-58px;top:-2px;rotate:-12deg" width="40" height="20" viewBox="0 0 40 20"><path d="M3 10q4.5-10 9 0t9 0 9 0 9 0"/></svg><svg class="dd" style="left:-20px;bottom:-14px" width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/></svg><svg class="dd" style="left:18%;top:-22px;rotate:-14deg" width="22" height="20" viewBox="0 0 22 20"><path d="M3 3h16l-8 14z"/></svg><svg class="dd" style="left:46%;bottom:-20px;rotate:8deg" width="22" height="22" viewBox="0 0 22 22"><path d="M11 3v16M3 11h16"/></svg><svg class="dd" style="left:74%;top:-24px" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6"/></svg><svg class="dd" style="right:-54px;top:-8px;rotate:14deg" width="34" height="26" viewBox="0 0 34 26"><path d="M3 20l6-14 8 14 8-14 6 14"/></svg><svg class="dd" style="right:-26px;bottom:-10px" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/></svg><svg class="dd" style="right:16%;bottom:-22px;rotate:16deg" width="22" height="20" viewBox="0 0 22 20"><path d="M3 3h16l-8 14z"/></svg><svg class="dd" style="right:-64px;bottom:12px;rotate:-8deg" width="40" height="20" viewBox="0 0 40 20"><path d="M3 10q4.5-10 9 0t9 0 9 0 9 0"/></svg>';
 function bar(){let h='<div class="lw"><div class="logo"><span class="lg1">STREAMER</span><span class="lg2">QUIZ</span></div>'+DD+'</div><div class="ctl">';
  if(role==='host'){h+=(S.ph==='board'?'<button class="s" onclick="hEnd()">Spiel beenden</button>':'')+(S.ph==='lobby'?'<button onclick="hStart()" '+(S.pl.length?'':'disabled')+'>Spiel starten</button>':'')}
- else if(role==='player'&&camOk)h+='<button class="s" onclick="cam()" '+(local?'disabled':'')+'>'+(local?'Kamera an':'📷 Kamera an')+'</button>';
- $('bar').innerHTML=h+'</div>'}
+ 
+ if(role&&!obsDone)h+='<button class="s" onclick="openObs()">OBS-Overlay</button>';$('bar').innerHTML=h+'</div>'}
 function entry(){return'<div class="box"><h2>Willkommen</h2><p class="st">Raumcode: Host und alle Mitspieler geben denselben Code ein.</p><p><input type="text" id="rc" maxlength="20" placeholder="Raumcode"></p><p class="st">Spieler: Namen eingeben und beitreten (max. 4).</p><p><input type="text" id="nm" maxlength="14" placeholder="Dein Name"> <button onclick="join()">Beitreten</button></p><p class="st">oder</p><p><button class="s" onclick="beHost()">Als Host starten</button></p></div>'}
 function lobby(){const h=role==='host';return'<div class="box"><h2>Lobby</h2><p class="st">'+S.pl.length+' / 4 Spieler'+(h?' – Klicke unten auf einen Spieler, um den Startspieler zu wählen.':' – warte auf den Host…')+'</p>'+
  (S.turn?'<p class="st">Startspieler: <b>'+nm(S.turn)+'</b></p>':'')+'</div>'}
@@ -255,7 +221,7 @@ function draw(){bar();tiles();
  const bzb=$('bz'),can=role==='player'&&S.q&&S.q.st==='steal'&&!S.q.buz&&!S.q.tried.includes(myPeer);
  bzb.style.display=role==='player'?'block':'none';bzb.disabled=!can;
  const nb=(S.q&&S.q.buz)||null;if(nb&&nb!==lastBz)beep();lastBz=nb;
- const k=JSON.stringify([S,role,myPeer,G&&G.q&&G.q.ah,!!local]);if(k===last)return;last=k;
+ const k=JSON.stringify([S,role,myPeer,G&&G.q&&G.q.ah]);if(k===last)return;last=k;
  if(!S.q)estV=null;
  $('main').innerHTML=!role?entry():S.q?qView():S.ph==='lobby'?lobby():S.ph==='end'?podium():board()}
 
@@ -267,15 +233,27 @@ function makeRoom(code){const id=Math.random().toString(36).slice(2,10)+Date.now
   emit:(t,d)=>fetch('/emit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:code,topic:t,data:d,peer:id})}).then(()=>{})}}
 function connect(){const c=(($('rc')||{}).value||'').trim().toLowerCase().replace(/[^a-z0-9äöüß-]/g,'').slice(0,20);
  if(!c){alert('Bitte einen Raumcode eingeben (z. B. freunde1). Alle Mitspieler und der Host nutzen denselben Code.');return false}
- if(!room){room=makeRoom(c);
-  room.on('state',m=>{if(m.isMe&&m.sameTab){myPeer=m.peer;return}if(role==='host')return;hostPeer=m.peer;S=m.data;draw();sync()});
+ if(!room){roomCode=c;room=makeRoom(c);
+  room.on('state',m=>{if(m.isMe&&m.sameTab){myPeer=m.peer;return}if(role==='host')return;hostPeer=m.peer;S=m.data;draw()});
   room.on('act',m=>{if(m.isMe&&m.sameTab){myPeer=m.peer;draw();return}if(role==='host')hostAct(m)});
-  room.on('sig',onSig);
   room.on('leave',m=>{if(role==='host')hostLeave(m.peer)});
   room.on('_open',()=>{if(role==='player'&&myName)room.emit('act',{t:'join',name:myName}).catch(()=>{});if(role==='host')room.emit('state',S).catch(()=>{})})}
  return true}
 canHost=true;
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&role==='player'&&!/INPUT/.test((document.activeElement||{}).tagName||'')){e.preventDefault();if(!$('bz').disabled)buzz()}});
-fetch('/config').then(r=>r.json()).then(j=>{if(j.iceServers)cfg.iceServers=j.iceServers}).catch(()=>{});
-last='';draw();
+
+function openObs(){const w=window.open(location.origin+location.pathname+'?obs='+encodeURIComponent(roomCode),'obs_setup','width=620,height=780,resizable=yes,scrollbars=yes');
+ if(w){obsDone=true;draw()}else alert('Das Popup wurde blockiert. Bitte Popups für diese Seite erlauben und noch einmal klicken.')}
+function cp(b){const i=b.previousElementSibling;i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}b.textContent='Kopiert ✓';setTimeout(()=>b.textContent='Kopieren',1500)}
+function obsMode(){const Q=new URLSearchParams(location.search),setup=!!Q.get('obs'),code=(Q.get('ov')||Q.get('obs')).toLowerCase().replace(/[^a-z0-9äöüß-]/g,'').slice(0,20),slot=+Q.get('p')||0,base=location.origin+location.pathname+'?ov='+encodeURIComponent(code);
+ document.documentElement.style.background='transparent';document.body.className=setup?'ob':'ov';
+ const room=makeRoom(code);let S2={ph:'lobby',pl:[],turn:null};
+ if(setup){const row=(t,u,n)=>'<div class="orw"><b>'+t+(n?' <span class="sn"></span>':'')+'</b><input readonly value="'+u+'" onfocus="this.select()"><button onclick="cp(this)">Kopieren</button></div>';
+  document.title='OBS-Overlay einrichten';
+  document.body.innerHTML='<h2>OBS-Overlay einrichten</h2><p>Lege für <b>jede Streamer-Cam</b> eine eigene Browserquelle an. Sie zeigt Name und Punktzahl live, der Hintergrund ist transparent.</p><ol><li>In OBS: Quellen → <b>+</b> → <b>Browser</b>.</li><li>Unten die Adresse des Platzes einfügen (Kopieren-Knopf).</li><li>Breite/Höhe so groß wie die Cam einstellen (z. B. 480 × 270).</li><li>Die Quelle in der Szene <b>über</b> die Cam legen.</li></ol>'+[1,2,3,4].map(i=>row('Platz '+i,base+'&p='+i,1)).join('')+'<p class="st" style="margin-top:20px">Alle vier Plätze in einer Quelle (volle Breite, unten, wie der Kamerastreifen):</p>'+row('Alle Plätze',base,0)+'<p class="st">Platz 1–4 = Reihenfolge, in der die Spieler beigetreten sind.</p>';
+  room.on('state',m=>{S2=m.data;document.querySelectorAll('.sn').forEach((e,i)=>{const p=S2.pl[i];e.textContent=p?'– '+p.name+' ('+p.sc+')':''})})}
+ else{document.body.innerHTML='<div class="orow" id="o"></div>';
+  const draw2=()=>{const L=slot?[S2.pl[slot-1]]:S2.pl;$('o').innerHTML=L.map(p=>p?'<div class="ot'+(p.id===S2.turn&&S2.ph!=='end'?' turn':'')+'"><div class="pill'+(p.sc<0?' neg':'')+'"><span>'+esc(p.name)+'</span>: <span>'+p.sc+'</span></div></div>':'<div class="ot"></div>').join('')};
+  room.on('state',m=>{S2=m.data;draw2()});draw2()}}
+if(new URLSearchParams(location.search).get('ov')||new URLSearchParams(location.search).get('obs'))obsMode();else{last='';draw()}
 </script></body></html>
