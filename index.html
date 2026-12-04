@@ -220,7 +220,7 @@ function podium(){const s=[...S.pl].sort((a,b)=>b.sc-a.sc);const b=(p,c,i)=>p?'<
 function draw(){bar();tiles();
  const bzb=$('bz'),can=role==='player'&&S.q&&S.q.st==='steal'&&!S.q.buz&&!S.q.tried.includes(myPeer);
  bzb.style.display=role==='player'?'block':'none';bzb.disabled=!can;
- const nb=(S.q&&S.q.buz)||null;if(nb&&nb!==lastBz)beep();lastBz=nb;
+ const nb=(S.q&&S.q.buz)||null;lastBz=nb;
  const k=JSON.stringify([S,role,myPeer,G&&G.q&&G.q.ah]);if(k===last)return;last=k;
  if(!S.q)estV=null;
  $('main').innerHTML=!role?entry():S.q?qView():S.ph==='lobby'?lobby():S.ph==='end'?podium():board()}
